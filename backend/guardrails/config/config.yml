@@ -1,0 +1,31 @@
+core:
+  embedding_search_provider:
+    name: simple
+
+models:
+  - type: main
+    engine: openai
+    model: openai/gpt-4o-mini
+    parameters:
+      base_url: https://openrouter.ai/api/v1
+
+# Input rails — applied before the user message reaches the agent
+input:
+  flows:
+    - check topic allowed
+    - self check input
+    - check jailbreak
+    - check input toxicity
+
+# Output rails — applied after the agent generates a response
+output:
+  flows:
+    - check output toxicity
+
+# Lowest temperature for guardrail classification
+rails:
+  config:
+    jailbreak_detection:
+      server_endpoint: ""
+      length_per_perplexity_threshold: 89.79
+      prefix_suffix_perplexity_threshold: 1845.65

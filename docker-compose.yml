@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  # FastAPI Backend Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: bookwise-backend
+    image: bookwise-agent:latest
+    ports:
+      - "8058:8058"
+    environment:
+      - APP_ENV=production
+      - APP_HOST=0.0.0.0
+      - APP_PORT=8058
+      - LOG_LEVEL=INFO
+      - LLM_MODEL=${LLM_MODEL:-openai/gpt-4o-mini}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-openai/text-embedding-3-small}
+      - DATABASE_PATH=/app/data/books.db
+      - CHROMA_PERSIST_DIR=/app/data/chroma_db
+      - UPLOAD_DIR=/app/data/uploads
+      - METRICS_LOG_FILE=/app/data/logs/metrics.jsonl
+      - ENABLE_OBSERVABILITY=true
+      - ENABLE_TOXICITY_FILTER=true
+      - ENABLE_TOPIC_RESTRICTION=true
+      - MAX_INPUT_LENGTH=2000
+      - FRONTEND_URL=http://frontend:3000
+      # IMPORTANT: Set these via .env file or command line
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123}
+      # Langfuse
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_BASE_URL=${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+    volumes:
+      - ./backend/data:/app/data
+      - ./backend/logs:/app/data/logs
+    restart: unless-stopped
+    command: ["python", "run.py"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8058/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - bookwise-network
+
+  # Next.js + CopilotKit Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: bookwise-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8058
+      - NEXT_PUBLIC_COPILOTKIT_URL=http://localhost:8058/copilotkit
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - bookwise-network
+
+volumes:
+  data:
+    driver: local
+  logs:
+    driver: local
+
+networks:
+  bookwise-network:
+    driver: bridge

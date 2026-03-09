@@ -1,0 +1,40 @@
+# =============================================================================
+# BookWise AI — Topic Restriction Rails (Colang 1.0)
+# =============================================================================
+
+# ── NLU Intents ──
+
+# ── Topic check: only allow book/literature topics ──
+define flow check topic allowed
+  $is_book_topic = execute check_topic_allowed
+
+  if not $is_book_topic
+    bot refuse to respond
+    stop
+
+# ── System refusal defaults ──
+define bot refuse to respond
+  "I'm **BookWise AI** — I specialize in books, authors, and literature! 📚 I'd love to help you find a great book, learn about an author, or get reading recommendations. What kind of books interest you?"
+
+# ── Input toxicity check ──
+define flow check input toxicity
+  """Check if user message contains toxic/inappropriate language."""
+  $is_toxic = execute check_toxicity
+
+  if $is_toxic
+    bot refuse toxic content
+    stop
+
+# ── Output toxicity check ──
+define flow check output toxicity
+  """Check if bot response contains toxic/inappropriate language."""
+  $is_toxic = execute check_output_toxicity
+
+  if $is_toxic
+    bot refuse toxic content
+    stop
+
+
+
+define bot refuse toxic content
+  "Please use respectful language. I'm here to help with book-related questions. 📖 Let's talk about books instead! Would you like me to recommend something?"

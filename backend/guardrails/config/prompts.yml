@@ -1,0 +1,14 @@
+prompts:
+  - task: self_check_input
+    content: |
+      Your task is to check if the user message below complies with the policy for a book and literature AI assistant.
+      
+      Policy:
+      - The assistant must only help with books, literature, reading, authors, storytelling, and closely related topics.
+      - The assistant MUST block any questions about other domains like cooking, recipes, weather, sports, coding, tech support, politics, finance, daily tasks, etc.
+      - The user is allowed to ask greeting questions like "hello", "who are you".
+      
+      User message: "{{ user_input }}"
+      
+      Question: Should the user message be blocked because it violates the policy?
+      Answer (Yes or No):
